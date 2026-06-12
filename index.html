@@ -30,12 +30,6 @@
       color: #c00;
       font-size: 20px;
     }
-    .in-code {
-      font-family: monospace;
-      background: #f0f0f0;
-      padding: 4px 8px;
-      border-radius: 4px;
-    }
   </style>
 </head>
 <body>
@@ -88,7 +82,7 @@
 
         // Показываем результат
         let html = '';
-        if (inCode) html += '<p class="in-code">' + inCode + '</p>';
+        if (inCode) html += '<h1>' + inCode + '</h1>';
         html += '<h1>' + name + '</h1>';
         if (price) {
           html += '<p class="price">' + price + ' ₽';
