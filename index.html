@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Цена товара</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 40px;
+      background-color: #fff;
+      color: #333;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    .price {
+      font-size: 48px;
+      color: #007bff;
+      font-weight: bold;
+    }
+    .unit {
+      font-size: 24px;
+      color: #007bff;
+    }
+    .error {
+      color: #c00;
+      font-size: 20px;
+    }
+    .in-code {
+      font-family: monospace;
+      background: #f0f0f0;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="content">
+    <p>Загрузка...</p>
+  </div>
+
+  <script>
+    // ========== НАСТРОЙКИ (замени на свои) ==========
+    const API_KEY = 'AIzaSyBMBKuq2WezHZBChlij2w13nzxDqQORKOg';         // API-ключ из Google Cloud Console
+    const SHEET_ID = '1bA3n9saN2NZEPA7PBz3w28PCy0WY7i15YvIFoLEbhr8';       // ID таблицы "Прайс" (из её URL)
+    const SHEET_NAME = 'Прайс';             // Название листа с прайсом
+    // =============================================
+
+    async function fetchPrice() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('q') || '';
+
+      if (!code) {
+        document.getElementById('content').innerHTML = '<h2>Отсканируйте QR-код на ценнике</h2>';
+        return;
+      }
+
+      try {
+        // Запрашиваем весь лист (он небольшой, до 1000 строк)
+        const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${SHEET_NAME}?key=${API_KEY}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Ошибка загрузки данных');
+
+        const json = await response.json();
+        const rows = json.values || [];
+
+        // Ищем строку, где первый столбец (IN-код) совпадает с искомым
+        let name = 'Товар не найден';
+        let price = '';
+        let unit = '';
+        let inCode = '';
+
+        // Пропускаем заголовки (обычно 2 первые строки)
+        for (let i = 2; i < rows.length; i++) {
+          const row = rows[i];
+          if (row[0] && row[0].trim() === code) {
+            inCode = row[0] || '';
+            name = row[1] || 'Без названия';
+            price = row[3] || '';   // Розница — 4-й столбец (индекс 3)
+            unit = row[2] || '';    // Ед. измерения — 3-й столбец (индекс 2)
+            break;
+          }
+        }
+
+        // Показываем результат
+        let html = '';
+        if (inCode) html += '<p class="in-code">' + inCode + '</p>';
+        html += '<h1>' + name + '</h1>';
+        if (price) {
+          html += '<p class="price">' + price + ' ₽';
+          if (unit) html += '<span class="unit">/' + unit + '</span>';
+          html += '</p>';
+        } else {
+          html += '<p class="error">Цена не указана</p>';
+        }
+
+        document.getElementById('content').innerHTML = html;
+
+      } catch (err) {
+        document.getElementById('content').innerHTML = '<p class="error">Ошибка: ' + err.message + '</p>';
+      }
+    }
+
+    fetchPrice();
+  </script>
+</body>
+</html>
